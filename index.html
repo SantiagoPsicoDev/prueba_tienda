@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catálogo Multi-Servicios Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        .cart-badge { position: absolute; top: -8px; right: -8px; background: #f97316; color: white; border-radius: 50%; padding: 2px 6px; font-size: 10px; }
+        .category-pill { cursor: pointer; transition: all 0.3s; }
+        .category-pill:hover { background: #f97316; color: white; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 pb-20">
+
+    <nav class="sticky top-0 bg-white shadow-sm z-40 p-4 mb-8">
+        <div class="max-w-6xl mx-auto flex flex-col md:flex-row gap-4 justify-between items-center">
+            <h1 class="text-xl font-bold flex items-center gap-2">
+                <i class="fas fa-cubes text-orange-500"></i> Mi Catálogo
+            </h1>
+            
+            <div class="relative w-full md:w-1/2">
+                <i class="fas fa-search absolute left-4 top-3 text-slate-400"></i>
+                <input type="text" id="searchBar" onkeyup="filterProducts()" placeholder="Buscar servicios o productos..." 
+                    class="w-full pl-12 pr-4 py-2 rounded-full border border-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500">
+            </div>
+
+            <div class="relative cursor-pointer" onclick="toggleCart()">
+                <i class="fas fa-shopping-basket text-2xl text-slate-700"></i>
+                <span id="cart-count" class="cart-badge">0</span>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-6xl mx-auto px-4">
+        <div class="flex gap-3 mb-8 overflow-x-auto pb-2">
+            <span onclick="setFilter('all')" class="category-pill bg-white px-4 py-1 rounded-full border text-sm font-medium">Todos</span>
+            <span onclick="setFilter('web')" class="category-pill bg-white px-4 py-1 rounded-full border text-sm font-medium">Web & Diseño</span>
+            <span onclick="setFilter('psico')" class="category-pill bg-white px-4 py-1 rounded-full border text-sm font-medium">Psicología</span>
+            <span onclick="setFilter('tech')" class="category-pill bg-white px-4 py-1 rounded-full border text-sm font-medium">Setup Gamer</span>
+        </div>
+
+        <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            </div>
+    </main>
+
+    <div id="cart-modal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white w-full max-w-md rounded-3xl p-8 shadow-2xl">
+            <h2 class="text-xl font-bold mb-6 flex items-center gap-2">
+                <i class="fas fa-shopping-cart text-orange-500"></i> Tu Selección
+            </h2>
+            <div id="cart-items" class="space-y-4 mb-6 max-h-60 overflow-y-auto"></div>
+            <div class="border-t pt-4">
+                <div class="flex justify-between font-bold text-xl mb-6">
+                    <span>Total:</span>
+                    <span id="cart-total">$0</span>
+                </div>
+                <button onclick="sendToWhatsApp()" class="w-full bg-green-600 text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-3 hover:bg-green-700 transition">
+                    <i class="fab fa-whatsapp text-xl"></i>
+                    Pedir por WhatsApp
+                </button>
+                <button onclick="toggleCart()" class="w-full text-slate-400 mt-4 text-sm">Volver al catálogo</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const products = [
+            // WEB & DISEÑO
+            { id: 1, cat: 'web', name: 'MicroWeb Pro', price: 2500, desc: 'Estructura HTML/CSS personalizada.' },
+            { id: 2, cat: 'web', name: 'Diseño de Logotipo', price: 1200, desc: 'Identidad visual única y profesional.' },
+            // PSICOLOGÍA
+            { id: 3, cat: 'psico', name: 'Prueba Psicométrica', price: 600, desc: 'Evaluación de personalidad y aptitudes.' },
+            { id: 4, cat: 'psico', name: 'Perfil Vocacional', price: 950, desc: 'Batería de pruebas para estudiantes.' },
+            // TECH / GAMER
+            { id: 5, cat: 'tech', name: 'Teclado Mecánico RGB', price: 1800, desc: 'Switches blue, retroiluminado.' },
+            { id: 6, cat: 'tech', name: 'Mouse Gamer 12000 DPI', price: 850, desc: 'Sensor óptico de alta precisión.' },
+            { id: 7, cat: 'tech', name: 'Soporte Monitor Dual', price: 1100, desc: 'Brazo articulado para dos pantallas.' }
+        ];
+
+        let cart = [];
+        let currentFilter = 'all';
+        const WHATSAPP_NUMBER = "5215637799686";
+
+        function renderProducts(filterText = '') {
+            const grid = document.getElementById('productGrid');
+            grid.innerHTML = '';
+
+            const filtered = products.filter(p => {
+                const matchesSearch = p.name.toLowerCase().includes(filterText.toLowerCase());
+                const matchesCat = currentFilter === 'all' || p.cat === currentFilter;
+                return matchesSearch && matchesCat;
+            });
+
+            filtered.forEach(p => {
+                grid.innerHTML += `
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
+                        <div>
+                            <span class="text-[10px] uppercase font-bold text-orange-500 bg-orange-50 px-2 py-1 rounded mb-2 inline-block">${p.cat}</span>
+                            <h3 class="font-bold text-lg">${p.name}</h3>
+                            <p class="text-slate-500 text-xs mb-4">${p.desc}</p>
+                        </div>
+                        <div class="flex justify-between items-center mt-4">
+                            <span class="font-bold text-slate-900">$${p.price}</span>
+                            <button onclick="addToCart(${p.id})" class="bg-slate-900 text-white px-4 py-2 rounded-lg text-xs hover:bg-orange-600 transition">
+                                + Agregar
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function filterProducts() {
+            const text = document.getElementById('searchBar').value;
+            renderProducts(text);
+        }
+
+        function setFilter(cat) {
+            currentFilter = cat;
+            renderProducts(document.getElementById('searchBar').value);
+        }
+
+        function addToCart(id) {
+            const product = products.find(p => p.id === id);
+            cart.push(product);
+            updateUI();
+        }
+
+        function updateUI() {
+            document.getElementById('cart-count').innerText = cart.length;
+            const itemsContainer = document.getElementById('cart-items');
+            itemsContainer.innerHTML = '';
+            let total = 0;
+
+            cart.forEach((item, index) => {
+                total += item.price;
+                itemsContainer.innerHTML += `
+                    <div class="flex justify-between items-center text-sm bg-slate-50 p-2 rounded-lg">
+                        <span>${item.name}</span>
+                        <div class="flex items-center gap-3">
+                            <span class="font-bold">$${item.price}</span>
+                            <button onclick="removeItem(${index})" class="text-red-500"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                `;
+            });
+            document.getElementById('cart-total').innerText = `$${total}`;
+        }
+
+        function removeItem(index) {
+            cart.splice(index, 1);
+            updateUI();
+        }
+
+        function toggleCart() {
+            const modal = document.getElementById('cart-modal');
+            modal.classList.toggle('hidden');
+            modal.classList.toggle('flex');
+        }
+
+        function sendToWhatsApp() {
+            if (cart.length === 0) return;
+            let total = 0;
+            let message = "¡Hola! Me interesan estos productos y servicios de tu catálogo:%0A%0A";
+            cart.forEach(item => {
+                message += `• ${item.name} ($${item.price})%0A`;
+                total += item.price;
+            });
+            message += `%0A*Total: $${total}*%0A%0A¿Me podrías dar más información?`;
+            window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${message}`, '_blank');
+        }
+
+        // Carga inicial
+        renderProducts();
+    </script>
+</body>
+</html>
